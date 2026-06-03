@@ -30,6 +30,9 @@ topics = st.multiselect("Topics Covered", LC_TOPICS)
 prev_hw = st.radio("Previous Homework Done?", ["N/A", "Yes", "Partial", "No"], horizontal=True)
 homework = st.text_input("Homework Given (optional)")
 notes = st.text_area("Session Notes (optional)")
+performance_options = ["—", "Struggled", "OK", "Clicked"]
+performance_choice = st.radio("Session Performance (optional)", performance_options, horizontal=True)
+performance = None if performance_choice == "—" else performance_choice
 
 st.divider()
 paid = st.checkbox("Payment Received")
@@ -50,6 +53,7 @@ if st.button("Log Session", type="primary", use_container_width=True):
             notes=notes or None,
             paid=paid,
             payment_method=payment_method if paid else None,
+            performance=performance,
         )
         st.success(f"Logged! [Open in Notion]({page['url']})")
     except Exception as e:

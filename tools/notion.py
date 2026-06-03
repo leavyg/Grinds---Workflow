@@ -47,7 +47,18 @@ def get_active_students():
     for r in resp.json()["results"]:
         props = r["properties"]
         name = props["Name"]["title"][0]["text"]["content"]
-        students.append({"id": r["id"], "name": name})
+
+        level_prop = props.get("Level", {}).get("select")
+        level = level_prop["name"] if level_prop else None
+
+        rate_parts = props.get("Hourly Rate", {}).get("rich_text", [])
+        rate_raw = rate_parts[0]["text"]["content"] if rate_parts else ""
+        try:
+            hourly_rate = float("".join(c for c in rate_raw if c.isdigit() or c == "."))
+        except ValueError:
+            hourly_rate = None
+
+        students.append({"id": r["id"], "name": name, "level": level, "hourly_rate": hourly_rate})
     return sorted(students, key=lambda s: s["name"])
 
 
@@ -69,11 +80,24 @@ def get_all_sessions():
             date_val = props.get("Date", {}).get("date")
             topics = [t["name"] for t in props.get("Topic Worked On", {}).get("multi_select", [])]
             paid = props.get("Payment received ", {}).get("checkbox", False)
+
+            prev_hw_prop = props.get("Previous HW Done?", {}).get("select")
+            prev_hw = prev_hw_prop["name"] if prev_hw_prop else None
+
+            hw_parts = props.get("Homework Given", {}).get("rich_text", [])
+            homework_given = hw_parts[0]["text"]["content"] if hw_parts else None
+
+            perf_prop = props.get("Session Performance", {}).get("select")
+            performance = perf_prop["name"] if perf_prop else None
+
             sessions.append({
                 "student_id": student_id,
                 "date": date_val["start"] if date_val else None,
                 "topics": topics,
                 "paid": paid,
+                "prev_hw": prev_hw,
+                "homework_given": homework_given,
+                "performance": performance,
             })
         if not data.get("has_more"):
             break
@@ -81,7 +105,7 @@ def get_all_sessions():
     return sessions
 
 
-def create_session(student, session_date, topics, prev_hw, homework, notes, paid, payment_method):
+def create_session(student, session_date, topics, prev_hw, homework, notes, paid, payment_method, performance=None):
     title = f"{student['name']} - {session_date.strftime('%-d %b')}"
     properties = {
         "Session Title": {"title": [{"text": {"content": title}}]},
@@ -99,6 +123,8 @@ def create_session(student, session_date, topics, prev_hw, homework, notes, paid
         properties["Session Notes"] = {"rich_text": [{"text": {"content": notes}}]}
     if paid and payment_method:
         properties["Payment Method "] = {"multi_select": [{"name": payment_method}]}
+    if performance:
+        properties["Session Performance"] = {"select": {"name": performance}}
 
     resp = requests.post(
         f"{NOTION_BASE}/pages",

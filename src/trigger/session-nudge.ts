@@ -4,7 +4,7 @@ const NOTION_TOKEN    = process.env.NOTION_TOKEN!;
 const RESEND_API_KEY  = process.env.RESEND_API_KEY!;
 const SESSIONS_DB_ID  = "3107310a7c4d8091aed5d48f2dd65aae";
 const STREAMLIT_URL   = "https://grinds---workflow-hb9b3eckf5uhdbjvgrtbnr.streamlit.app/";
-const NOTIFY_EMAIL    = "gleavy06@gmail.com";
+const NOTIFY_EMAIL    = "leavyg@tcd.ie";
 
 export const sessionNudge = schedules.task({
   id: "session-nudge",

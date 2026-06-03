@@ -3,3 +3,9 @@ sa-key.json
 node_modules/
 dist/
 .tmp/
+.trigger
+credentials.json
+token.json
+__pycache__/
+*.pyc
+.DS_Store

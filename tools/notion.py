@@ -51,7 +51,7 @@ def get_active_students():
         level_prop = props.get("Level", {}).get("select")
         level = level_prop["name"] if level_prop else None
 
-        rate_parts = props.get("Hourly Rate", {}).get("rich_text", [])
+        rate_parts = props.get("Hourly Rate ", {}).get("rich_text", [])
         rate_raw = rate_parts[0]["text"]["content"] if rate_parts else ""
         try:
             hourly_rate = float("".join(c for c in rate_raw if c.isdigit() or c == "."))

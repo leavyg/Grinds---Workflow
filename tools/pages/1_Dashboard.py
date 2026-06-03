@@ -163,14 +163,14 @@ if revenue_rows:
             alt.Chart(chart_data)
             .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
             .encode(
-                x=alt.X("Amount:Q", title="€", axis=alt.Axis(format="€,.0f")),
+                x=alt.X("Amount:Q", title="Amount (€)", axis=alt.Axis(format=",.0f")),
                 y=alt.Y("Student:N", title=None, sort="-x"),
                 color=alt.Color(
                     "Type:N",
                     scale=alt.Scale(domain=["Paid", "Outstanding"], range=["#2563EB", "#F59E0B"]),
                     legend=alt.Legend(orient="top", title=None),
                 ),
-                tooltip=["Student", "Type", alt.Tooltip("Amount:Q", format="€,.0f")],
+                tooltip=["Student", "Type", alt.Tooltip("Amount:Q", title="Amount (€)", format=",.0f")],
             )
             .properties(height=max(120, len(revenue_rows) * 45))
         )
@@ -213,8 +213,8 @@ else:
         yes = int((group["prev_hw"] == "Yes").sum())
         partial = int((group["prev_hw"] == "Partial").sum())
         pct = round((yes + partial) / total * 100)
-        color = "#10B981" if pct >= 75 else "#F59E0B" if pct >= 50 else "#EF4444"
-        hw_rows.append({"Student": name, "pct": pct, "color": color,
+        tier = "Good (≥75%)" if pct >= 75 else "OK (≥50%)" if pct >= 50 else "Needs attention"
+        hw_rows.append({"Student": name, "Compliance %": pct, "Rating": tier,
                         "Yes": yes, "Partial": partial,
                         "No": int((group["prev_hw"] == "No").sum()), "Total": total})
 
@@ -223,10 +223,17 @@ else:
         alt.Chart(hw_chart_df)
         .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
         .encode(
-            x=alt.X("pct:Q", title="Compliance %", scale=alt.Scale(domain=[0, 100])),
+            x=alt.X("Compliance %:Q", scale=alt.Scale(domain=[0, 100])),
             y=alt.Y("Student:N", title=None, sort="-x"),
-            color=alt.Color("color:N", scale=None, legend=None),
-            tooltip=["Student", alt.Tooltip("pct:Q", title="Compliance %"), "Yes", "Partial", "No"],
+            color=alt.Color(
+                "Rating:N",
+                scale=alt.Scale(
+                    domain=["Good (≥75%)", "OK (≥50%)", "Needs attention"],
+                    range=["#10B981", "#F59E0B", "#EF4444"],
+                ),
+                legend=alt.Legend(orient="top", title=None),
+            ),
+            tooltip=["Student", "Compliance %", "Yes", "Partial", "No"],
         )
         .properties(height=max(120, len(hw_rows) * 45))
     )

@@ -3,8 +3,8 @@ import sys
 from pathlib import Path
 from datetime import date, timedelta
 
-import altair as alt
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -31,7 +31,6 @@ def load_data():
     return students, sessions
 
 
-PERF_COLOR = {"Struggled": "#EF4444", "OK": "#F59E0B", "Clicked": "#10B981"}
 PERF_EMOJI = {"Struggled": "🔴", "OK": "🟡", "Clicked": "🟢"}
 
 students, sessions = load_data()
@@ -159,22 +158,25 @@ if revenue_rows:
     chart_data = chart_data[chart_data["Amount"] > 0]
 
     if not chart_data.empty:
-        chart = (
-            alt.Chart(chart_data)
-            .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
-            .encode(
-                x=alt.X("Amount:Q", title="Amount (€)", axis=alt.Axis(format=",.0f")),
-                y=alt.Y("Student:N", title=None, sort="-x"),
-                color=alt.Color(
-                    "Type:N",
-                    scale=alt.Scale(domain=["Paid", "Outstanding"], range=["#2563EB", "#F59E0B"]),
-                    legend=alt.Legend(orient="top", title=None),
-                ),
-                tooltip=["Student", "Type", alt.Tooltip("Amount:Q", title="Amount (€)", format=",.0f")],
-            )
-            .properties(height=max(120, len(revenue_rows) * 45))
+        fig = px.bar(
+            chart_data,
+            x="Amount",
+            y="Student",
+            color="Type",
+            orientation="h",
+            color_discrete_map={"Paid": "#2563EB", "Outstanding": "#F59E0B"},
+            labels={"Amount": "Amount (€)", "Student": ""},
+            height=max(200, len(revenue_rows) * 55),
         )
-        st.altair_chart(chart, use_container_width=True)
+        fig.update_layout(
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None),
+            margin=dict(l=0, r=0, t=40, b=0),
+            plot_bgcolor="rgba(0,0,0,0)",
+            paper_bgcolor="rgba(0,0,0,0)",
+        )
+        fig.update_xaxes(tickprefix="€", gridcolor="#E2E8F0")
+        fig.update_yaxes(gridcolor="rgba(0,0,0,0)")
+        st.plotly_chart(fig, use_container_width=True)
 
     rev_table = rev_df.copy()
     rev_table["Paid"] = rev_table["Paid"].apply(lambda x: f"€{x:,.0f}")
@@ -219,22 +221,31 @@ else:
                         "No": int((group["prev_hw"] == "No").sum()), "Total": total})
 
     hw_chart_df = pd.DataFrame(hw_rows)
-    hw_chart = (
-        alt.Chart(hw_chart_df)
-        .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
-        .encode(
-            x=alt.X("Compliance %:Q", scale=alt.Scale(domain=[0, 100])),
-            y=alt.Y("Student:N", title=None, sort="-x"),
-            color=alt.Color(
-                "Rating:N",
-                scale=alt.Scale(
-                    domain=["Good (≥75%)", "OK (≥50%)", "Needs attention"],
-                    range=["#10B981", "#F59E0B", "#EF4444"],
-                ),
-                legend=alt.Legend(orient="top", title=None),
-            ),
-            tooltip=["Student", "Compliance %", "Yes", "Partial", "No"],
-        )
-        .properties(height=max(120, len(hw_rows) * 45))
+    fig_hw = px.bar(
+        hw_chart_df,
+        x="Compliance %",
+        y="Student",
+        color="Rating",
+        orientation="h",
+        color_discrete_map={
+            "Good (≥75%)": "#10B981",
+            "OK (≥50%)": "#F59E0B",
+            "Needs attention": "#EF4444",
+        },
+        range_x=[0, 100],
+        labels={"Student": ""},
+        height=max(200, len(hw_rows) * 55),
+        custom_data=["Yes", "Partial", "No"],
     )
-    st.altair_chart(hw_chart, use_container_width=True)
+    fig_hw.update_traces(
+        hovertemplate="<b>%{y}</b><br>Compliance: %{x}%<br>Yes: %{customdata[0]}  Partial: %{customdata[1]}  No: %{customdata[2]}<extra></extra>"
+    )
+    fig_hw.update_layout(
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None),
+        margin=dict(l=0, r=0, t=40, b=0),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+    )
+    fig_hw.update_xaxes(ticksuffix="%", gridcolor="#E2E8F0")
+    fig_hw.update_yaxes(gridcolor="rgba(0,0,0,0)")
+    st.plotly_chart(fig_hw, use_container_width=True)

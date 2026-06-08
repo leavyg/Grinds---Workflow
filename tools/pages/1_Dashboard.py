@@ -6,11 +6,15 @@ from datetime import date, timedelta
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from streamlit_autorefresh import st_autorefresh
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from notion import get_active_students, get_all_sessions
 
 st.set_page_config(page_title="Grinds Dashboard", layout="wide")
+
+# Auto-refresh every 60 seconds
+st_autorefresh(interval=60_000, key="dashboard_autorefresh")
 
 st.markdown("""
 <style>
@@ -24,7 +28,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=60)
 def load_data():
     students = get_active_students()
     sessions = get_all_sessions()
@@ -43,7 +47,14 @@ for s in sessions:
 
 df = pd.DataFrame(sessions)
 
-st.title("Dashboard")
+title_col, btn_col = st.columns([6, 1])
+with title_col:
+    st.title("Dashboard")
+with btn_col:
+    st.write("")
+    if st.button("↺ Refresh", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
 
 if df.empty:
     st.info("No sessions logged yet.")
